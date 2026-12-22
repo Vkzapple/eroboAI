@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
-import { cite, type Paper, type Draft } from './publications'
+import { useCallback, useState, useEffect, useRef } from 'react'
+import { cite, isPaper, type Paper, type Draft } from './publications'
 const libraryKey = 'erobo:library:1'
 const draftKey = 'erobo:notes:1'
 
@@ -10,18 +10,45 @@ export function useLibrary(papers: Paper[], en: boolean) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [paper, setPaper] = useState<Paper | null>(null)
   const [message, setMessage] = useState('')
-  const [blocked, setBlocked] = useState(false)
+  const [failures, setFailures] = useState<string[]>([])
+  const invalid = useRef(new Set<string>())
+  const pending = useRef<Draft[] | null>(null)
+  const [saving, setSaving] = useState(false)
+  const autosave = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const dialog = useRef<HTMLDialogElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-  useEffect(() => {
-    try {
-      setSaved(JSON.parse(localStorage.getItem(libraryKey) || '[]'))
-      setNotes(JSON.parse(localStorage.getItem(draftKey) || '[]'))
-    } catch {
-      setBlocked(true)
-    }
+  const blocked = failures.length > 0
+  const flush = useCallback(() => {
+    clearTimeout(autosave.current)
+    if (!pending.current) return
+    if (persist(draftKey, pending.current)) pending.current = null
+    setSaving(false)
   }, [])
+  useEffect(() => {
+    function load<T>(key: string, valid: (v: T) => boolean) {
+      try {
+        const rows = JSON.parse(localStorage.getItem(key) ?? '[]')
+        if (!Array.isArray(rows)) throw new Error('Invalid collection')
+        const records = rows.filter((row) => row && typeof row === 'object' && valid(row))
+        if (rows.length !== records.length) invalid.current.add(key)
+        return records as T[]
+      } catch {
+        invalid.current.add(key)
+        return []
+      }
+    }
+    setSaved(load<Paper>(libraryKey, isPaper))
+    setNotes(
+      load<Draft>(draftKey, (d) => [d.key, d.title, d.body].every((v) => typeof v === 'string')),
+    )
+    setFailures([...invalid.current])
+    window.addEventListener('pagehide', flush)
+    return () => {
+      clearTimeout(timer.current)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [flush])
   function notify(text: string) {
     clearTimeout(timer.current)
     setMessage(text)
@@ -29,19 +56,23 @@ export function useLibrary(papers: Paper[], en: boolean) {
   }
   function persist(key: string, value: unknown) {
     try {
+      if (invalid.current.has(key)) return false
       localStorage.setItem(key, JSON.stringify(value))
-      setBlocked(false)
+      setFailures((v) => v.filter((k) => k !== key))
       return true
     } catch {
-      setBlocked(true)
+      setFailures((v) => (v.includes(key) ? v : [...v, key]))
       return false
     }
   }
   function bookmark(p: Paper) {
     const exists = saved.some((v) => v.doi === p.doi)
     const next = exists ? saved.filter((v) => v.doi !== p.doi) : [p, ...saved]
+    if (!persist(libraryKey, next)) {
+      setMessage('')
+      return
+    }
     setSaved(next)
-    if (!persist(libraryKey, next)) return
     notify(
       exists
         ? t('Dihapus dari koleksi', 'Removed from library')
@@ -69,8 +100,11 @@ export function useLibrary(papers: Paper[], en: boolean) {
   function update(next: Draft) {
     const all = [next, ...notes.filter((n) => n.key !== next.key)]
     setDraft(next)
+    pending.current = all
     setNotes(all)
-    persist(draftKey, all)
+    setSaving(true)
+    clearTimeout(autosave.current)
+    autosave.current = setTimeout(flush, 500)
   }
   function download() {
     if (!draft) return
@@ -98,6 +132,7 @@ export function useLibrary(papers: Paper[], en: boolean) {
     dialog.current?.showModal()
   }
   function close() {
+    flush()
     setPaper(null)
     setDraft(null)
     setMessage('')
@@ -109,6 +144,8 @@ export function useLibrary(papers: Paper[], en: boolean) {
     paper,
     message,
     blocked,
+    saving,
+    draftBlocked: failures.includes(draftKey),
     dialog,
     bookmark,
     openPaper,

@@ -56,3 +56,13 @@ export const cite = (p: Paper) =>
   [p.authors, '(' + p.published.slice(0, 4) + ')', p.title.replace(/\.$/, ''), p.journal, doiUrl(p)]
     .filter(Boolean)
     .join('. ')
+
+export function isPaper(value: unknown): value is Paper {
+  if (!value || typeof value !== 'object') return false
+  const p = value as Partial<Paper>
+  return (
+    [p.title, p.doi, p.journal, p.published, p.authors].every((v) => typeof v === 'string') &&
+    Array.isArray(p.portals) &&
+    p.portals.every((v) => typeof v === 'string')
+  )
+}

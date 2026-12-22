@@ -54,32 +54,39 @@ export default function Artwork() {
             />
           ))}
         </g>
-        {[-12, 48, 108].map((angle, i) => (
-          <g key={angle} transform={`rotate(${angle})`}>
-            <ellipse
-              rx="167"
-              ry="56"
-              stroke={i === 0 ? '#ffce83' : 'url(#orbit)'}
-              strokeWidth="2"
-            />
-            <ellipse rx="173" ry="62" stroke="#c7ecff" strokeWidth=".65" opacity=".42" />
-          </g>
-        ))}
-        {nucleus.map(([x, y, r, warm], i) => (
-          <circle key={i} cx={x} cy={y} r={r} fill={warm ? 'url(#gold)' : 'url(#blue)'} />
-        ))}
-        {[
-          [148, -52],
-          [-137, 57],
-          [23, -150],
-          [-42, 159],
-          [108, 61],
-        ].map(([x, y], i) => (
-          <g key={x} transform={`translate(${x} ${y})`}>
-            <circle r="12" fill={i % 2 ? '#82d8ff' : '#ffb340'} filter="url(#glow)" opacity=".6" />
-            <circle r={i % 2 ? 7 : 9} fill={i % 2 ? 'url(#blue)' : 'url(#gold)'} />
-          </g>
-        ))}
+        <g className="orbits">
+          {[-12, 48, 108].map((angle, i) => (
+            <g key={angle} transform={`rotate(${angle})`}>
+              <ellipse
+                rx="167"
+                ry="56"
+                stroke={i === 0 ? '#ffce83' : 'url(#orbit)'}
+                strokeWidth="2"
+              />
+              <ellipse rx="173" ry="62" stroke="#c7ecff" strokeWidth=".65" opacity=".42" />
+            </g>
+          ))}
+          {nucleus.map(([x, y, r, warm], i) => (
+            <circle key={i} cx={x} cy={y} r={r} fill={warm ? 'url(#gold)' : 'url(#blue)'} />
+          ))}
+          {[
+            [148, -52],
+            [-137, 57],
+            [23, -150],
+            [-42, 159],
+            [108, 61],
+          ].map(([x, y], i) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <circle
+                r="12"
+                fill={i % 2 ? '#82d8ff' : '#ffb340'}
+                filter="url(#glow)"
+                opacity=".6"
+              />
+              <circle r={i % 2 ? 7 : 9} fill={i % 2 ? 'url(#blue)' : 'url(#gold)'} />
+            </g>
+          ))}
+        </g>
       </g>
       {[
         [72, 84],

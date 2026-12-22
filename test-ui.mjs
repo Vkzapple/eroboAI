@@ -1,14 +1,22 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const base = process.env.TEST_URL
+if (!base) throw Error('Run npm run test:ui')
+const channel = process.env.BROWSER_CHANNEL
+const browser = await chromium
+  .launch({ channel: channel || undefined, headless: true })
+  .catch((error) => {
+    if (channel || process.platform !== 'win32') throw error
+    return chromium.launch({ channel: 'msedge', headless: true })
+  })
 try {
   for (const width of [1366, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     page.setDefaultTimeout(6000)
-    await page.goto('http://127.0.0.1:13132/')
+    await page.goto(base)
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: '.next/catalog-' + width + '.png' })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -18,10 +26,13 @@ try {
     await page.locator('dialog .actions button').last().click()
     assert.match(await page.inputValue('textarea'), /doi.org/)
     await page.fill('textarea', 'Draf test')
+    await page.waitForSelector('dialog p:text("Saving")')
+    await page.waitForSelector('dialog p:text("Edits are saved")')
+    await page.fill('textarea', 'Draf test final')
     await page.keyboard.press('Escape')
     await page.click('.collection')
     await page.click('.note')
-    assert.equal(await page.inputValue('textarea'), 'Draf test')
+    assert.equal(await page.inputValue('textarea'), 'Draf test final')
     await page.keyboard.press('Escape')
     await page.click('nav a:last-child')
     await page.waitForSelector('.ideas .example')
@@ -30,7 +41,7 @@ try {
     await page.locator('.ideas .actions button').first().click()
     assert.match(await page.inputValue('textarea'), /doi.org/)
     await page.keyboard.press('Escape')
-    await page.click('[aria-label="English"]')
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     await page.waitForSelector('html[lang=en] .ideas')
     await page.click('.logo')
     await page.waitForSelector('html[lang=en] .hero')
@@ -68,6 +79,29 @@ try {
     assert.deepEqual(errors, [])
     console.log('PASS', width)
     await page.close()
+  }
+  for (const mode of ['corrupt', 'quota']) {
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.addInitScript((mode) => {
+      if (mode === 'corrupt') {
+        localStorage.setItem('erobo:notes:1', 'invalid')
+        localStorage.setItem('erobo:library:1', '[null,{"title":4}]')
+      } else
+        Storage.prototype.setItem = () => {
+          throw new DOMException('Full', 'QuotaExceededError')
+        }
+    }, mode)
+    await page.goto(base)
+    await page.locator('.meta button').first().click()
+    await page.waitForSelector('[role=alert]')
+    assert.equal(await page.locator('.meta button').first().getAttribute('aria-pressed'), 'false')
+    await page.click('.collection')
+    await page.waitForSelector('.empty')
+    assert.deepEqual(errors, [])
+    await page.close()
+    console.log('PASS', mode)
   }
 } finally {
   await browser.close()

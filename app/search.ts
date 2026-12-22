@@ -1,5 +1,5 @@
 import initial from './catalog-data.json'
-import type { Paper, Results } from './publications'
+import { isPaper, type Paper, type Results } from './publications'
 
 type Catalog = Results & {
   names: Record<string, string>
@@ -14,17 +14,43 @@ type Work = {
   'container-title'?: string[]
 }
 
+let cached: { url: string; expires: number; data: Catalog } | undefined
 async function loadCatalog(): Promise<Catalog> {
-  const endpoint = process.env.EROBO_CATALOG_URL
+  const endpoint =
+    process.env.EROBO_CATALOG_URL ||
+    (process.env.API_URL
+      ? process.env.API_URL + '/snapshot'
+      : !process.env.VERCEL && !process.env.EROBO_STANDALONE
+        ? 'http://127.0.0.1:8000/snapshot'
+        : undefined)
+  if (cached && endpoint === cached.url && cached.expires > Date.now()) return cached.data
   if (endpoint) {
     try {
       const response = await fetch(endpoint, {
-        next: { revalidate: 900 },
+        cache: 'no-store',
         signal: AbortSignal.timeout(4000),
       })
       if (response.ok) {
         const data = await response.json()
-        if (data?.items?.length && data.trends && data.groups) return data
+        if (Array.isArray(data?.items) && data.items.every(isPaper)) {
+          const catalog: Catalog = {
+            ...initial,
+            ...data,
+            size: data.items.length,
+            sources: data.sources ?? [],
+            trends: data.trends ?? null,
+            groups: data.groups ?? initial.groups,
+            patterns: initial.patterns,
+            names: initial.names,
+            aliases: initial.aliases,
+          }
+          cached = {
+            url: endpoint,
+            expires: Date.now() + (process.env.EROBO_CATALOG_URL ? 300000 : 15000),
+            data: catalog,
+          }
+          return catalog
+        }
       }
     } catch {
       console.warn('Using bundled catalog')
@@ -64,9 +90,46 @@ async function crossref(term: string) {
   })
 }
 
+function buildIndex(data: Catalog) {
+  const postings = new Map<string, number[]>()
+  const categories = new Map<string, Paper[]>()
+  const texts = data.items.map((p, id) => {
+    const text = [p.title, p.authors, p.journal, p.doi].join('\n').toLowerCase()
+    const seen = new Set<string>()
+    for (let i = 0; i + 2 < text.length; i++) {
+      const gram = text.slice(i, i + 3)
+      if (seen.has(gram)) continue
+      seen.add(gram)
+      if (!postings.has(gram)) postings.set(gram, [])
+      postings.get(gram)!.push(id)
+    }
+    return text
+  })
+  return (term: string, robot: string | null, pattern: RegExp | null) => {
+    if (robot && pattern) {
+      if (!categories.has(robot))
+        categories.set(
+          robot,
+          data.items.filter((p) => pattern.test(p.title)),
+        )
+      return categories.get(robot)!
+    }
+    if (!term) return data.items
+    if (/^sports?$/.test(term)) return data.items.filter((p) => /\bsports?\b/i.test(p.title))
+    let ids: number[] | undefined
+    for (let i = 0; i + 2 < term.length; i++) {
+      const list = postings.get(term.slice(i, i + 3))
+      if (!list) return []
+      if (!ids || list.length < ids.length) ids = list
+    }
+    if (!ids) return data.items.filter((_, id) => texts[id].includes(term))
+    return ids.filter((id) => texts[id].includes(term)).map((id) => data.items[id])
+  }
+}
+const indexes = new WeakMap<Catalog, ReturnType<typeof buildIndex>>()
 export async function search(params: URLSearchParams): Promise<Results> {
   const data = await loadCatalog()
-  const q = (params.get('q') || '').toLowerCase()
+  const q = (params.get('q') || '').trim().toLowerCase()
   const source = params.get('source')
   const sort = params.get('sort')
   const offset = (Number(params.get('page')) - 1) * 12
@@ -83,14 +146,10 @@ export async function search(params: URLSearchParams): Promise<Results> {
       error = true
     }
   } else {
-    items = data.items.filter((p) => {
-      if (source && !p.portals.includes(source)) return false
-      if (pattern) return pattern.test(p.title)
-      if (/^sports?$/.test(term)) return /\bsports?\b/i.test(p.title)
-      return (
-        !term || [p.title, p.doi, p.authors, p.journal].some((v) => v.toLowerCase().includes(term))
-      )
-    })
+    if (!indexes.has(data)) indexes.set(data, buildIndex(data))
+    items = indexes.get(data)!(term, robot, pattern).filter(
+      (p) => !source || p.portals.includes(source),
+    )
   }
   items.sort((a, b) =>
     sort === 'title'

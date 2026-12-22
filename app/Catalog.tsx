@@ -4,23 +4,19 @@ import { useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
-  Bookmark,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Compass,
-  LibraryBig,
-  Lightbulb,
   Search,
   SlidersHorizontal,
   X,
-  Layers3,
   NotebookPen,
-  Globe2,
-  Orbit,
   Telescope,
   Bot,
 } from 'lucide-react'
+import Navigation from './Navigation'
+import SourcePanel from './SourcePanel'
+import ResearchSkills from './ResearchSkills'
 import Artwork from './Artwork'
 
 import type { Props } from './publications'
@@ -30,23 +26,11 @@ import LibraryDialog from './LibraryDialog'
 import { fields, suggestedFields, featuredFields } from './fields'
 import ResearchIdeas from './ResearchIdeas'
 
-const colors: Record<string, string> = {
-  Crossref: '#126f62',
-  DOAJ: '#b64c28',
-  'Europe PMC': '#2766aa',
-  OpenAlex: '#734ea0',
-  PubMed: '#214a78',
-}
 export default function Catalog({ data, q, source, page, sort, view, en, online }: Props) {
   const t = (id: string, english: string) => (en ? english : id)
   const state = useLibrary(data?.items || [], en)
   const { saved, notes, blocked, edit } = state
   const [expanded, setExpanded] = useState(false)
-  function changeLanguage(lang: string) {
-    document.cookie = 'erobo-lang=' + lang + '; path=/; max-age=31536000; SameSite=Lax'
-    location.reload()
-  }
-
   const [filters, setFilters] = useState(false)
   const library = view === 'library',
     explore = view === 'ideas',
@@ -58,103 +42,17 @@ export default function Catalog({ data, q, source, page, sort, view, en, online 
     '/?' +
     new URLSearchParams({ q, source, sort, online: online ? '1' : '0', ...changes }) +
     '#results'
-  const side = (
-    <>
-      <section className="box">
-        <h3>
-          <Layers3 /> {t('Sumber jurnal', 'Sources')}
-        </h3>
-        <a
-          className={'feed ' + (!source && !online ? 'on' : '')}
-          href={url({ source: '', online: '0' })}
-        >
-          <LibraryBig />
-          {t('Semua sumber', 'All sources')} <b>{data?.size ?? '–'}</b>
-        </a>
-        {data?.sources.map((f) => (
-          <a
-            key={f.source}
-            title={
-              f.success
-                ? t('Terakhir berhasil ', 'Last updated ') + f.success.slice(0, 10)
-                : t('Belum diperbarui', 'Not yet updated')
-            }
-            className={'feed ' + (source === f.source ? 'on' : '')}
-            href={url({ source: f.source, online: '0' })}
-          >
-            <i style={{ background: colors[f.source] }} />
-            {f.source}
-            {f.error && <small>{t('Gagal diperbarui', 'Update failed')}</small>}
-            <b>{f.count}</b>
-          </a>
-        ))}
-        <p className="hint">
-          {t(
-            'Satu artikel bisa terindeks di beberapa sumber.',
-            'One article can appear in multiple indexes.',
-          )}
-        </p>
-      </section>
-      <section className="prompt">
-        <Lightbulb />
-        <h3>{t('Belum punya topik?', 'Looking for a topic?')}</h3>
-        <p>
-          {t(
-            'Mulai dari pertanyaan sederhana untuk menyusun proposal KTI.',
-            'Compare recent publications to start a research proposal.',
-          )}
-        </p>
-        <a href="/?view=ideas">
-          {t('Jelajahi ide riset', 'Explore research ideas')} <ArrowRight />
-        </a>
-      </section>
-    </>
-  )
+  const side = <SourcePanel {...{ data, en, source, online, url }} />
   return (
     <>
-      <header>
-        <div className="wrap bar">
-          <a className="logo" href="/">
-            <span>
-              <Orbit />
-            </span>
-            EROBO
-          </a>
-          <nav>
-            <a className={home ? 'active' : ''} href="/">
-              <Compass />
-              {t('Jelajahi', 'Explore')}
-            </a>
-            <a className={explore ? 'active' : ''} href="/?view=ideas">
-              <Lightbulb />
-              {t('Ide Riset', 'Research ideas')}
-            </a>
-          </nav>
-          <div className="language">
-            <Globe2 />
-            {['id', 'en'].map((lang) => (
-              <button
-                key={lang}
-                aria-label={lang === 'en' ? 'English' : 'Bahasa Indonesia'}
-                aria-pressed={en === (lang === 'en')}
-                onClick={() => changeLanguage(lang)}
-              >
-                {lang.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <a className={'collection ' + (library ? 'active' : '')} href="/?view=library">
-            <Bookmark />
-            {t('Koleksi', 'Library')} <b>{saved.length}</b>
-          </a>
-        </div>
-      </header>
+      <Navigation {...{ home, explore, library, en }} count={saved.length} />
       <main className="wrap">
+        {home && <ResearchSkills en={en} />}
         {blocked && (
           <p role="alert">
             {t(
-              'Penyimpanan browser tidak tersedia. Unduh draf sebelum meninggalkan halaman.',
-              'Browser storage unavailable. Download your draft before leaving.',
+              'Data di peramban tidak dapat dibaca atau disimpan. Unduh draf sebelum meninggalkan halaman.',
+              'Browser data could not be read or saved. Download your draft before leaving.',
             )}
           </p>
         )}
@@ -176,7 +74,7 @@ export default function Catalog({ data, q, source, page, sort, view, en, online 
               </h1>
               <p>
                 {t(
-                  'Temukan artikel, prosiding, dan ide untuk penelitianmu.',
+                  'Telusuri artikel jurnal dan makalah konferensi untuk mengembangkan ide penelitian.',
                   'Find articles, conference papers and ideas for your research.',
                 )}
               </p>
@@ -362,7 +260,7 @@ export default function Catalog({ data, q, source, page, sort, view, en, online 
                 </div>
               ) : home && !data ? (
                 <div className="empty" role="alert">
-                  {t('Katalog belum terhubung ke API.', 'Catalog connection unavailable.')}{' '}
+                  {t('Katalog belum dapat dimuat.', 'Catalog connection unavailable.')}{' '}
                   <a href="/">{t('Coba lagi', 'Try again')}</a>
                 </div>
               ) : !results.length ? (
@@ -370,7 +268,10 @@ export default function Catalog({ data, q, source, page, sort, view, en, online 
                   <BookOpen />
                   {library
                     ? t('Belum ada artikel tersimpan.', 'No saved articles yet.')
-                    : t('Belum ada hasil. Coba topik lain.', 'No results yet. Try another topic.')}
+                    : t(
+                        'Belum ada hasil. Coba kata kunci lain.',
+                        'No results yet. Try another topic.',
+                      )}
                   <a href="/">{t('Jelajahi katalog', 'Explore catalog')} →</a>
                 </div>
               ) : null}

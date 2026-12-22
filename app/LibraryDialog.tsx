@@ -3,7 +3,19 @@ import { cite, doiUrl, formatDate } from './publications'
 import type { LibraryState } from './useLibrary'
 
 export default function LibraryDialog({ state, en }: { state: LibraryState; en: boolean }) {
-  const { draft, paper, message, blocked, dialog, edit, copy, update, download, close } = state
+  const {
+    draft,
+    paper,
+    message,
+    draftBlocked,
+    saving,
+    dialog,
+    edit,
+    copy,
+    update,
+    download,
+    close,
+  } = state
   const t = (id: string, english: string) => (en ? english : id)
   const dateLabel = (s: string) => formatDate(s, en)
   return (
@@ -32,7 +44,7 @@ export default function LibraryDialog({ state, en }: { state: LibraryState; en: 
             <p className="hint">
               <Info />
               {t(
-                'Periksa metadata dan sesuaikan gaya sitasi sebelum mengutip.',
+                'Periksa data artikel dan sesuaikan format sitasi sebelum mengutip.',
                 'Check the metadata and citation style before citing.',
               )}
             </p>
@@ -63,12 +75,14 @@ export default function LibraryDialog({ state, en }: { state: LibraryState; en: 
               }
             />
             <p>
-              {blocked
-                ? t('Perubahan belum disimpan.', 'Changes not saved.')
-                : t(
-                    'Perubahan otomatis tersimpan di Koleksi pada browser ini.',
-                    'Edits are saved to your library in this browser.',
-                  )}
+              {saving
+                ? t('Menyimpan…', 'Saving…')
+                : draftBlocked
+                  ? t('Perubahan belum disimpan.', 'Changes not saved.')
+                  : t(
+                      'Draf tersimpan di Koleksi pada peramban ini.',
+                      'Edits are saved to your library in this browser.',
+                    )}
             </p>
             <button className="primary" onClick={download}>
               <Download />

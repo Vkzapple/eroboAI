@@ -3,9 +3,12 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -20,32 +23,59 @@ def read(url):
     raise RuntimeError(url)
 
 
+def port():
+    with socket.socket() as server:
+        server.bind(("127.0.0.1", 0))
+        return server.getsockname()[1]
+
+
+class Snapshot(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(self.server.payload)
+
+
 if __name__ == "__main__":
     processes = []
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Snapshot)
+    server.payload = b'{"items":[]}'
+    Thread(target=server.serve_forever, daemon=True).start()
     try:
         shutil.copytree(".next/static", ".next/standalone/.next/static", dirs_exist_ok=True)
-        api = "http://127.0.0.1:18182"
-        processes.append(
-            subprocess.Popen(
-                [sys.executable, "-m", "uvicorn", "backend.catalog:app", "--port", "18182"]
+
+        def web(extra):
+            number = port()
+            env = dict(
+                os.environ,
+                HOSTNAME="127.0.0.1",
+                PORT=str(number),
+                API_URL="",
+                EROBO_STANDALONE="1",
+                **extra,
             )
+            processes.append(subprocess.Popen(["node", ".next/standalone/server.js"], env=env))
+            return f"http://127.0.0.1:{number}"
+
+        empty = web({"EROBO_CATALOG_URL": f"http://127.0.0.1:{server.server_port}"})
+        result = json.loads(read(empty + "/papers?ideas=true"))
+        assert (
+            result["total"] == result["size"] == 0
+            and not result["items"]
+            and result["trends"] is None
         )
-        result = json.loads(read(api + "/papers"))
-        assert result["total"] and result["items"]
-        processes.append(
-            subprocess.Popen(
-                ["node", ".next/standalone/server.js"],
-                env=dict(os.environ, HOSTNAME="127.0.0.1", PORT="13132", API_URL=api),
-            )
-        )
-        html = read("http://127.0.0.1:13132/")
-        assert result["items"][0]["doi"] in html
-        assert "https://doi.org/" in read("http://127.0.0.1:13132/?source=Europe+PMC&q=water")
-        assert "Belum ada hasil" in read("http://127.0.0.1:13132/?q=zzzzzzzzzzzz")
+        base = web({"EROBO_CATALOG_URL": ""})
+        result = json.loads(read(base + "/papers"))
+        assert result["total"] and result["items"][0]["doi"] in read(base)
+        assert "https://doi.org/" in read(base + "/?source=Europe+PMC&q=water")
+        assert not json.loads(read(base + "/papers?q=zzzzzzzzzzzz"))["items"]
         if "--ui" in sys.argv:
-            subprocess.run(["node", "test-ui.mjs"], check=True)
+            subprocess.run(["node", "test-ui.mjs"], check=True, env=dict(os.environ, TEST_URL=base))
         print("OK", result["total"])
     finally:
-        for p in processes:
-            p.terminate()
-            p.wait()
+        server.shutdown()
+        server.server_close()
+        for process in processes:
+            process.terminate()
+            process.wait()

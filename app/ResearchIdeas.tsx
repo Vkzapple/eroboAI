@@ -15,11 +15,11 @@ function researchQuestion(item: Trend, en: boolean) {
         : `Data apa yang diperlukan untuk meneliti hubungan “${first}” dan “${second}” di beberapa wilayah?`
     return en
       ? `How do recent studies connect “${first}” with “${second}”? Where do their findings differ?`
-      : `Bagaimana penelitian terbaru mengaitkan “${first}” dengan “${second}”? Di mana letak perbedaan temuannya?`
+      : `Bagaimana penelitian terbaru mengaitkan “${first}” dengan “${second}”? Apa perbedaan temuan antarstudi?`
   }
   return en
     ? 'Which findings on ' + item.name + ' could be tested with local data?'
-    : 'Temuan tentang ' + item.name + ' mana yang dapat diuji dengan data lokal?'
+    : 'Temuan mana yang dapat diuji dengan data lokal untuk topik ' + item.name + '?'
 }
 
 type ResearchIdeasProps = {
@@ -68,10 +68,10 @@ export default function ResearchIdeas({ snapshot, en, edit }: ResearchIdeasProps
           </div>
           <details>
             <summary>{t('Cara membaca data', 'How to read the data')}</summary>
-            {t('Jumlah artikel dibandingkan dengan', 'Article counts compared with')}{' '}
-            {dateLabel(snapshot.previous)} – {dateLabel(snapshot.previousEnd)}.{' '}
+            {t('Periode pembanding', 'Article counts compared with')} {dateLabel(snapshot.previous)}{' '}
+            – {dateLabel(snapshot.previousEnd)}.{' '}
             {t(
-              'Kami membandingkan topik yang masuk 100 besar OpenAlex di kedua periode. Pilihan ini mencakup empat topik terbesar dan hingga enam topik lain dengan kenaikan jumlah artikel terbesar. Indeks dapat berubah. Pertanyaan menggunakan kata kunci berulang dari maksimal 15 artikel ber-DOI per topik. Periksa relevansi dan kebaruan sebelum membuat proposal.',
+              'Kami membandingkan topik yang masuk 100 besar OpenAlex di kedua periode. Pilihan ini mencakup empat topik terbesar dan hingga enam topik lain dengan kenaikan jumlah artikel terbesar. Indeks dapat berubah. Pertanyaan disusun dari kata kunci yang berulang dalam sampel hingga 15 artikel dengan DOI per topik. Periksa relevansi dan kebaruan sebelum membuat proposal.',
               'We compare topics in the OpenAlex top 100 in both periods. This selection includes the four largest topics and up to six others with the largest absolute gains. Indexing may change. Prompts use recurring keywords from up to 15 DOI-linked articles per topic. Check relevance and novelty before drafting.',
             )}
           </details>

@@ -17,7 +17,7 @@ export default async function Page({
   const sort = ['old', 'title'].includes(String(input.sort)) ? String(input.sort) : 'new'
   const view = String(input.view || '')
   const online = input.online === '1' && Boolean(q)
-  const en = (await cookies()).get('erobo-lang')?.value === 'en'
+  const en = (await cookies()).get('erobo-lang')?.value !== 'id'
   const params = new URLSearchParams({
     q,
     source,
@@ -28,14 +28,7 @@ export default async function Page({
   })
   let data: Results | null = null
   try {
-    if (process.env.VERCEL || process.env.EROBO_STANDALONE) data = await search(params)
-    else {
-      const response = await fetch(
-        (process.env.API_URL || 'http://127.0.0.1:8000') + '/papers?' + params,
-        { cache: 'no-store', signal: AbortSignal.timeout(online ? 16000 : 8000) },
-      )
-      if (response.ok) data = await response.json()
-    }
+    data = await search(params)
   } catch (error) {
     console.error('Catalog request failed', error instanceof Error ? error.name : 'Unknown error')
   }
