@@ -1,3 +1,4 @@
+import { search } from './search'
 import Catalog from './Catalog'
 import type { Results } from './publications'
 import { cookies } from 'next/headers'
@@ -27,11 +28,14 @@ export default async function Page({
   })
   let data: Results | null = null
   try {
-    const response = await fetch(
-      (process.env.API_URL || 'http://127.0.0.1:8000') + '/papers?' + params,
-      { cache: 'no-store', signal: AbortSignal.timeout(online ? 16000 : 8000) },
-    )
-    if (response.ok) data = await response.json()
+    if (process.env.VERCEL || process.env.EROBO_STANDALONE) data = await search(params)
+    else {
+      const response = await fetch(
+        (process.env.API_URL || 'http://127.0.0.1:8000') + '/papers?' + params,
+        { cache: 'no-store', signal: AbortSignal.timeout(online ? 16000 : 8000) },
+      )
+      if (response.ok) data = await response.json()
+    }
   } catch (error) {
     console.error('Catalog request failed', error instanceof Error ? error.name : 'Unknown error')
   }
