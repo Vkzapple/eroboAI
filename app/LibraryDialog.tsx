@@ -37,8 +37,14 @@ export default function LibraryDialog({ state, en }: { state: LibraryState; en: 
               {paper.journal} · {dateLabel(paper.published)}
             </p>
             <p>{paper.portals?.join(' · ')}</p>
-            <a href={doiUrl(paper)} target="_blank" rel="noopener noreferrer">
-              {paper.doi} <ArrowUpRight />
+            <p className="paper-doi">DOI: {paper.doi}</p>
+            <a
+              className="primary resource-link"
+              href={doiUrl(paper)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('Buka sumber artikel', 'View article source')} <ArrowUpRight aria-hidden="true" />
             </a>
             <blockquote>{cite(paper)}</blockquote>
             <p className="hint">

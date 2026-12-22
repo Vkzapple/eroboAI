@@ -495,11 +495,17 @@ dialog .close {
   float: right;
   margin-left: 12px;
 }
-dialog a {
-  display: inline;
+dialog .paper-doi {
+  overflow-wrap: anywhere;
+  user-select: all;
 }
-dialog a svg {
-  display: inline-block;
+dialog .resource-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: white;
+  font-weight: 600;
 }
 blockquote,
 textarea {
