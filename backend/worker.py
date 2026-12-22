@@ -33,7 +33,7 @@ def sync(client, now, engine, force=False):
                 if previous["error"]:
                     if now - last < timedelta(hours=1):
                         continue
-                elif last >= now.replace(hour=6, minute=0, second=0, microsecond=0):
+                elif last >= now.replace(hour=now.hour // 6 * 6, minute=0, second=0, microsecond=0):
                     continue
         end = now.date()
         start = end - timedelta(days=6)
@@ -70,9 +70,7 @@ def sync(client, now, engine, force=False):
 
 
 def tick(client, now, engine, once=False):
-    if once or now.hour >= 6:
-        return sync(client, now, engine, once)
-    return True
+    return sync(client, now, engine, once)
 
 
 if __name__ == "__main__":
@@ -88,9 +86,7 @@ if __name__ == "__main__":
             try:
                 now = datetime.now(WIB)
                 ok = tick(client, now, engine, once)
-                if once or (
-                    now.hour >= 6 and (now.date() != checked_day or time.monotonic() >= next_check)
-                ):
+                if once or (now.date() != checked_day or time.monotonic() >= next_check):
                     ok = discover(client, now, engine, once) and ok
                     checked_day = now.date()
                     next_check = time.monotonic() + 3600

@@ -38,6 +38,8 @@ def normalize(doi, title, journal, authors, published):
     title = clean(title)
     if not re.fullmatch(r"10\.\d{4,9}/[^\s]{1,500}", doi) or not title or not published:
         return None
+    if date.fromisoformat(published).year < 2021:
+        return None
     return dict(
         doi=doi,
         title=title,
@@ -48,6 +50,7 @@ def normalize(doi, title, journal, authors, published):
 
 
 def crossref(client, topic, start, end, broad=False):
+    start = max(start, date(2021, 1, 1))
     params = {
         "query.title": topic,
         "rows": LIMIT,

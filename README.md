@@ -61,9 +61,9 @@ The development frontend uses [localhost on port 3000](http://127.0.0.1:3000). R
 | [Discovery](backend/discovery.py) | Subject collections, OpenAlex comparisons, and supporting papers |
 | [SQLAlchemy](backend/database.py) | SQLite for local use and PostgreSQL for container deployments |
 
-The worker checks for the daily update at **06:00 Asia/Jakarta**. A late start runs outstanding jobs for the current day. The worker retries failed sources after an hour and keeps earlier successful data.
+The worker checks for the next update every six hours starting at midnight in Jakarta. A late start runs outstanding jobs for the current day. The worker retries failed sources after an hour and keeps earlier successful data.
 
-The [source adapters](backend/sources.py) collect metadata from Crossref, Europe PMC, OpenAlex, DOAJ, and PubMed. Each regular query samples up to 20 results per topic and source over seven days. DOAJ uses indexing dates for this window. A separate Crossref pass includes journal articles and conference proceedings from the last three years, with a longer window for Sumobot and Micromouse. Results are a sample of the literature. A DOI appears once in the catalog and may count toward multiple sources.
+The [source adapters](backend/sources.py) collect metadata from Crossref, Europe PMC, OpenAlex, DOAJ, and PubMed. Each regular query samples up to 20 results per topic and source over seven days. DOAJ uses indexing dates for this window. A separate Crossref pass includes journal articles and conference proceedings from the last three years, with additional STEM queries and a hard floor of January 2021 for all subjects. Results are a sample of the literature. A DOI appears once in the catalog and may count toward multiple sources.
 
 ### Research Ideas methodology
 

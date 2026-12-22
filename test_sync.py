@@ -11,6 +11,13 @@ from backend.export import snapshot
 
 
 class SyncTest(unittest.TestCase):
+    def test_publication_floor(self):
+        from backend.sources import normalize
+
+        args = ("10.1234/example", "Example", "Journal", "A")
+        self.assertIsNone(normalize(*args, "2020-12-31"))
+        self.assertIsNotNone(normalize(*args, "2021-01-01"))
+
     def setUp(self):
         database = create_engine("sqlite://")
         self.addCleanup(database.dispose)
@@ -119,8 +126,6 @@ class SyncTest(unittest.TestCase):
             )
 
         with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-            worker.tick(client, now - timedelta(minutes=1), self.db)
-            self.assertFalse(calls)
             with self.assertLogs("erobo", level="WARNING") as log:
                 self.assertFalse(worker.tick(client, now, self.db))
             self.assertIn("Europe PMC failed: HTTP 403", log.output[0])

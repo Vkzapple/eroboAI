@@ -7,7 +7,8 @@ trap 'rm -f "$tmp" "$tmp.err"' EXIT
 if ! LC_ALL=C crontab -l >"$tmp" 2>"$tmp.err"; then
     grep -q '^no crontab for ' "$tmp.err" || exit 1
 fi
-entry='0 23 * * * /bin/sh "$HOME/erobo/refresh.sh"'
+sed -i '\|^0 23 \* \* \* /bin/sh "\$HOME/erobo/refresh\.sh"$|d' "$tmp"
+entry='0 5,11,17,23 * * * /bin/sh "$HOME/erobo/refresh.sh"'
 if ! grep -Fxq "$entry" "$tmp"; then
     echo "$entry" >>"$tmp"
     crontab "$tmp"

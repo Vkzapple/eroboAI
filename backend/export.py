@@ -29,12 +29,19 @@ def snapshot(engine):
     with engine.connect() as db:
         counts = Counter()
         links = {}
-        for source, doi in db.execute(select(feeds).order_by(feeds.c.source)):
+        for source, doi in db.execute(
+            select(feeds)
+            .join(papers, feeds.c.doi == papers.c.doi)
+            .where(papers.c.published >= "2021")
+            .order_by(feeds.c.source)
+        ):
             links.setdefault(doi, []).append(source)
             counts[source] += 1
         items = [
             dict(row, portals=links.get(row["doi"], []))
-            for row in db.execute(select(papers).order_by(papers.c.doi)).mappings()
+            for row in db.execute(
+                select(papers).where(papers.c.published >= "2021").order_by(papers.c.doi)
+            ).mappings()
         ]
         trends = db.scalar(select(snapshots.c.payload).where(snapshots.c.name == "global"))
         sources = [

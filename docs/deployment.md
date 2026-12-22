@@ -5,14 +5,14 @@
 Next.js serves the bundled catalog until a public snapshot URL is configured. The Debian VM needs outbound HTTPS only. Keep SSH private. A working SQLite database stays in the worker directory and is never published.
 
 1. Copy `backend/` and the two scripts from `deploy/` into `~/erobo`. Create a Python virtual environment at `~/erobo/venv` and install the backend requirements. Run `sh refresh.sh` there to verify the first collection.
-2. On a UTC host with cron and flock, run `sh install-cron.sh` as the worker user. The daily job starts at 23:00 UTC. Check `refresh.log` and `refresh.previous.log`. A failed run leaves the last published snapshot in place. Run manually after downtime.
-3. In Supabase create a dedicated public bucket named `erobo` and a confirmed Auth user for the worker. Restrict Storage policies on `storage.objects` to authenticated SELECT, INSERT and UPDATE for that user and object. Use the expression below for USING on reads and updates and WITH CHECK on inserts and updates. Replace the UUID with the worker's Auth ID. Check for overlapping write policies.
+2. On a UTC host with cron and flock, run `sh install-cron.sh` as the worker user. Collection starts every six hours at 05:00, 11:00, 17:00 and 23:00 UTC. Check `refresh.log` and `refresh.previous.log`. A failed run leaves the last published snapshot in place. Run manually after downtime.
+3. In Supabase create a dedicated public bucket named `erobo-catalog` and a confirmed Auth user for the worker. Restrict Storage policies on `storage.objects` to authenticated SELECT, INSERT and UPDATE for that user and object. Use the expression below for USING on reads and updates and WITH CHECK on inserts and updates. Replace the UUID with the worker's Auth ID. Check for overlapping write policies.
 
    ```sql
-   bucket_id = 'erobo' AND name = 'catalog.json'
+   bucket_id = 'erobo-catalog' AND name = 'catalog.json'
      AND auth.uid() = '<worker-uuid>'::uuid
    ```
-4. Store shell-quoted assignments for `EROBO_PUBLISHABLE_KEY`, `EROBO_WRITER_EMAIL`, `EROBO_WRITER_PASSWORD` and `EROBO_CATALOG_URL` in the worker's private `~/erobo/.env` (mode 600). The URL is `https://<project>.supabase.co/storage/v1/object/public/erobo/catalog.json`. Run `sh refresh.sh --export-only` to publish and verify the public JSON before setting only `EROBO_CATALOG_URL` in Vercel and redeploying.
+4. Store shell-quoted assignments for `EROBO_PUBLISHABLE_KEY`, `EROBO_WRITER_EMAIL`, `EROBO_WRITER_PASSWORD` and `EROBO_CATALOG_URL` in the worker's private `~/erobo/.env` (mode 600). The URL is `https://<project>.supabase.co/storage/v1/object/public/erobo-catalog/catalog.json`. Run `sh refresh.sh --export-only` to publish and verify the public JSON before setting only `EROBO_CATALOG_URL` in Vercel and redeploying.
 5. Verify `/papers` after the five-minute application cache expires. An empty items array is authoritative. Connection failures fall back to the bundled data.
 
 ### Optional systemd timer

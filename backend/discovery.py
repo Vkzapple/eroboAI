@@ -3,7 +3,7 @@
 import logging
 import time
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import select
 
@@ -11,7 +11,26 @@ from .database import save, snapshots, store_papers
 from .robotics import GROUPS, matches
 from .sources import crossref, fetch
 
+STEM = [
+    "artificial intelligence",
+    "large language models",
+    "applied mathematics",
+    "quantum physics",
+    "computational biology",
+    "generative AI",
+    "statistics",
+    "chemistry",
+    "AI agents",
+    "linear algebra",
+    "environmental science",
+    "multimodal learning",
+    "differential equations",
+    "neuroscience",
+    "mathematical optimization",
+    "astrophysics",
+]
 FIELDS = [
+    *STEM,
     "robotics",
     "robot soccer",
     "Mars rover",
@@ -120,8 +139,10 @@ def expand(client, today, engine, robotics=False):
     )
     for field in queries:
         time.sleep(1)
-        span = 7305 if field in ("sumobot", "sumo robot", "micromouse") else 1095
-        items = list(crossref(client, field, today - timedelta(days=span), today, broad=True))
+        start = today - timedelta(days=1095)
+        if field in ("sumobot", "sumo robot", "micromouse"):
+            start = date(2021, 1, 1)
+        items = list(crossref(client, field, start, today, broad=True))
         if robotics:
             query = "sumo robot" if field == "sumobot" else field
             items = [i for i in items if i and matches(query, i["title"])]
@@ -145,7 +166,7 @@ def discover(client, now, engine, force=False):
             not force
             and last
             and datetime.fromisoformat(last)
-            >= now.replace(hour=6, minute=0, second=0, microsecond=0)
+            >= now.replace(hour=now.hour // 6 * 6, minute=0, second=0, microsecond=0)
         ):
             continue
         try:

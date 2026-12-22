@@ -1,8 +1,8 @@
 [Unit]
-Description=Run EROBO at 06:00 Jakarta time
+Description=Run EROBO at 00,06,12,18:00 Jakarta time
 
 [Timer]
-OnCalendar=*-*-* 06:00:00 Asia/Jakarta
+OnCalendar=*-*-* 00,06,12,18:00:00 Asia/Jakarta
 Persistent=true
 AccuracySec=1min
 
