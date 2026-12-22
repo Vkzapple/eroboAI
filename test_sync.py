@@ -108,7 +108,9 @@ class SyncTest(unittest.TestCase):
         with httpx.Client(transport=httpx.MockTransport(respond)) as client:
             worker.tick(client, now - timedelta(minutes=1))
             self.assertFalse(calls)
-            self.assertFalse(worker.tick(client, now))
+            with self.assertLogs("erobo", level="WARNING") as log:
+                self.assertFalse(worker.tick(client, now))
+            self.assertIn("Europe PMC failed: HTTP 403", log.output[0])
             self.assertEqual(catalog("", "", 1)["total"], 1)
             worker.tick(client, now + timedelta(minutes=15))
             self.assertEqual(len(calls), 2)
