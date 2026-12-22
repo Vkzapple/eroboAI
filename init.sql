@@ -1,0 +1,3 @@
+\getenv pass APP_PASSWORD
+CREATE ROLE erobo LOGIN PASSWORD :'pass';
+GRANT USAGE, CREATE ON SCHEMA public TO erobo;

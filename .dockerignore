@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!backend/
+!backend/*.py
+!backend/requirements.txt
+!app/
+!app/*.tsx
+!app/*.css
+!package*.json
+!tsconfig.json
+!next.config.mjs
+!postcss.config.mjs
+!app/icon.svg
+!app/*.ts

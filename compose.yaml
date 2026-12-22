@@ -1,0 +1,64 @@
+name: erobo
+x-service: &restricted
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-python: &python
+  <<: *restricted
+  build: {context: ., target: backend}
+  read_only: true
+  tmpfs: [/tmp]
+  environment:
+    DATABASE_URL: postgresql+psycopg://erobo:${APP_PASSWORD:?Set APP_PASSWORD}@db:5432/erobo
+    TOPICS: ${TOPICS:-machine learning,renewable energy,water quality}
+    CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+  depends_on:
+    db: {condition: service_healthy}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: erobo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-role.sql:ro
+    healthcheck:
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","postgres","-d","erobo"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    networks: [storage]
+  api:
+    <<: *python
+    command: ["sh","-c","python -m backend.catalog && exec python -m uvicorn backend.catalog:app --host 0.0.0.0"]
+    networks: [storage, frontend]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+  worker:
+    <<: *python
+    command: ["python","-m","backend.worker"]
+    networks: [storage, outbound]
+  web:
+    <<: *restricted
+    build: {context: ., target: web}
+    environment:
+      API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    networks: [frontend]
+    depends_on:
+      api: {condition: service_healthy}
+
+volumes:
+  pgdata:
+networks:
+  storage: {internal: true}
+  frontend: {}
+  outbound: {}
