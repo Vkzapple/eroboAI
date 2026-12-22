@@ -1,4 +1,4 @@
-import { Orbit, Globe2, Bookmark, Compass, Lightbulb } from 'lucide-react'
+import { Globe2, Bookmark, Compass, Lightbulb } from 'lucide-react'
 export default function Navigation({
   home,
   explore,
@@ -22,9 +22,7 @@ export default function Navigation({
     <header>
       <div className="wrap bar">
         <a className="logo" href="/">
-          <span>
-            <Orbit />
-          </span>
+          <img src="/erobo.jpg" width="46" height="46" alt="" />
           EROBO
         </a>
         <nav>

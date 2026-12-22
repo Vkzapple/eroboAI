@@ -10,7 +10,6 @@
 !tsconfig.json
 !next.config.mjs
 !postcss.config.mjs
-!app/icon.svg
 !app/*.ts
 !app/*.json
 !public/

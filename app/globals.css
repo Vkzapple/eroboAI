@@ -91,18 +91,11 @@ header {
   color: #112944;
   gap: 10px;
 }
-.logo span {
-  display: grid;
-  place-items: center;
-  background: var(--green);
-  border-radius: 12px 12px 12px 3px;
-  width: 38px;
-  height: 38px;
-  color: white;
-}
-.logo svg {
-  width: 24px;
-  height: 24px;
+.logo img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: contain;
 }
 nav {
   height: 100%;
@@ -610,9 +603,9 @@ textarea {
   .logo {
     font-size: 20px;
   }
-  .logo span {
-    width: 33px;
-    height: 33px;
+  .logo img {
+    width: 38px;
+    height: 38px;
   }
   .collection {
     font-size: 12px;
@@ -724,11 +717,6 @@ textarea {
   }
 }
 
-.logo span {
-  border-radius: 50%;
-  background: #142d4b;
-  color: #ffbb66;
-}
 .logo {
   letter-spacing: -0.8px;
 }

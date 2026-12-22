@@ -2,6 +2,7 @@ import './globals.css'
 import { cookies } from 'next/headers'
 import { origin, developer } from './site'
 export const metadata = {
+  icons: { icon: '/erobo.jpg', apple: '/erobo.jpg' },
   metadataBase: new URL(origin),
   authors: [developer],
   creator: developer.name,
