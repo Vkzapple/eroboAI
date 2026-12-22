@@ -1,6 +1,6 @@
 # EROBO · E-Research of Budi Utomo
 
-EROBO helps students find scholarly publications, compare emerging topics, and turn reading notes into research proposals. Students can switch between Indonesian and English while keeping publication titles and author names in their original form.
+EROBO helps students find scholarly publications, compare emerging topics, and turn reading notes into research proposals. English is the default. Students can switch between Indonesian and English while keeping publication titles and author names in their original form.
 
 [Run locally](#run-locally) · [Deploy with Docker](docs/deployment.md) · [Understand the data](#how-the-catalog-works) · [Run checks](#verification)
 
@@ -55,8 +55,8 @@ The development frontend uses [localhost on port 3000](http://127.0.0.1:3000). R
 
 | Component | Responsibility |
 | --- | --- |
-| [Next.js and TypeScript](app/) | Server-rendered search, language preferences, article cards, and local drafts |
-| [FastAPI](backend/catalog.py) | Catalog queries, source filters, health checks, and optional Crossref searches |
+| [Next.js and TypeScript](app/) | Indexed catalog search, optional Crossref queries, language preferences, article cards, and local drafts |
+| [FastAPI](backend/catalog.py) | Internal catalog snapshots and health checks |
 | [Ingestion worker](backend/worker.py) | Scheduled imports, per-source status, retry handling, and DOI deduplication |
 | [Discovery](backend/discovery.py) | Subject collections, OpenAlex comparisons, and supporting papers |
 | [SQLAlchemy](backend/database.py) | SQLite for local use and PostgreSQL for container deployments |
@@ -80,11 +80,11 @@ Run these checks from the project root with the Python environment active.
 | `npm test` | Isolated ingestion tests, date handling, aliases, retries, and topic ranking |
 | `npm run typecheck` | Strict TypeScript validation |
 | `npm run format:check` | Prettier checks for the web app and browser tests |
-| `python test_stack.py` | API and rendered search results against a populated local database |
-| `npm run test:ui` | Microsoft Edge tests at desktop and mobile widths, including language switching, drafts, and robotics filters |
+| `python test_stack.py` | Empty remote catalogs and bundled search results on dynamic ports |
+| `npm run test:ui` | Playwright Chromium tests at desktop and mobile widths, including language switching, drafts, and robotics filters |
 
-The integration checks require a production build, a completed default sync, and free ports 13132 and 18182. The browser test also requires Microsoft Edge. For Python style checks, install `ruff==0.17.8` and run `ruff check backend local.py test_*.py` and `ruff format --check backend local.py test_*.py`.
+The integration checks require a production build and allocate free ports automatically. Install Chromium with `npx playwright-core install chromium` or set `BROWSER_CHANNEL` to an installed browser channel. For Python style checks, install `ruff==0.17.8` and run `ruff check backend local.py test_*.py` and `ruff format --check backend local.py test_*.py`.
 
 ## Deployment
 
-See the [deployment guide](docs/deployment.md) for PostgreSQL initialization, service networking, and backups. The application requires a running API and a persistent worker. A frontend-only deployment cannot refresh the catalog.
+See the [deployment guide](docs/deployment.md) for PostgreSQL initialization, service networking, and backups. The Vercel deployment reads a public metadata snapshot produced by a private Debian worker. Without a remote URL it serves the bundled snapshot.
