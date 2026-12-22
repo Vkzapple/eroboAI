@@ -1,5 +1,4 @@
 import unittest
-from contextlib import ExitStack
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
@@ -7,18 +6,26 @@ import httpx
 from sqlalchemy import create_engine
 
 from backend import sources, worker
-from backend.catalog import catalog
 from backend.database import WIB, init
+from backend.export import snapshot
 
 
 class SyncTest(unittest.TestCase):
     def setUp(self):
         database = create_engine("sqlite://")
         self.addCleanup(database.dispose)
-        patches = self.enterContext(ExitStack())
-        for module in ("database", "catalog", "worker", "discovery"):
-            patches.enter_context(patch(f"backend.{module}.engine", database))
-        init()
+        self.db = database
+        init(database)
+
+    def test_repeatable_migrations_and_empty_snapshot(self):
+        from sqlalchemy import select
+
+        from backend.database import versions
+
+        init(self.db)
+        with self.db.connect() as db:
+            self.assertEqual(sorted(db.scalars(select(versions.c.version))), ["001", "002"])
+        self.assertEqual(snapshot(self.db)["items"], [])
 
     def test_robotics_aliases(self):
         from backend.robotics import NAMES, matches
@@ -69,8 +76,14 @@ class SyncTest(unittest.TestCase):
     def test_daily(self, sleep):
         now = datetime(2026, 3, 4, 6, tzinfo=WIB)
         calls = []
+        from sqlalchemy import event
+
+        active = []
+        event.listen(self.db, "checkout", lambda *args: active.append(1))
+        event.listen(self.db, "checkin", lambda *args: active.pop())
 
         def respond(request):
+            self.assertEqual(active, [])
             calls.append(request.url.host)
             if request.url.host == "api.crossref.org":
                 return httpx.Response(
@@ -106,19 +119,19 @@ class SyncTest(unittest.TestCase):
             )
 
         with httpx.Client(transport=httpx.MockTransport(respond)) as client:
-            worker.tick(client, now - timedelta(minutes=1))
+            worker.tick(client, now - timedelta(minutes=1), self.db)
             self.assertFalse(calls)
             with self.assertLogs("erobo", level="WARNING") as log:
-                self.assertFalse(worker.tick(client, now))
+                self.assertFalse(worker.tick(client, now, self.db))
             self.assertIn("Europe PMC failed: HTTP 403", log.output[0])
-            self.assertEqual(catalog("", "", 1)["total"], 1)
-            worker.tick(client, now + timedelta(minutes=15))
+            self.assertEqual(snapshot(self.db)["total"], 1)
+            worker.tick(client, now + timedelta(minutes=15), self.db)
             self.assertEqual(len(calls), 2)
-            worker.tick(client, now + timedelta(hours=1))
-            worker.tick(client, now + timedelta(hours=2))
+            worker.tick(client, now + timedelta(hours=1), self.db)
+            worker.tick(client, now + timedelta(hours=2), self.db)
             self.assertEqual(len(calls), 3)
             for source in ("", "Crossref", "Europe PMC"):
-                self.assertEqual(catalog("AIR", source, 1)["total"], 1)
-            worker.tick(client, now + timedelta(days=1, hours=3))
+                self.assertTrue(not source or source in snapshot(self.db)["items"][0]["portals"])
+            worker.tick(client, now + timedelta(days=1, hours=3), self.db)
             self.assertEqual(len(calls), 5)
-            self.assertEqual(catalog("", "", 1)["total"], 1)
+            self.assertEqual(snapshot(self.db)["total"], 1)

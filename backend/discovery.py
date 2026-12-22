@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
-from .database import engine, feeds, papers, save, snapshots
+from .database import save, snapshots, store_papers
 from .robotics import GROUPS, matches
 from .sources import crossref, fetch
 
@@ -111,7 +111,7 @@ def trends(client, today):
     )
 
 
-def expand(client, today, robotics=False):
+def expand(client, today, engine, robotics=False):
     counts = {}
     queries = (
         [g["query"] for g in GROUPS if g["query"] not in FIELDS] + ["sumobot"]
@@ -122,27 +122,21 @@ def expand(client, today, robotics=False):
         time.sleep(1)
         span = 7305 if field in ("sumobot", "sumo robot", "micromouse") else 1095
         items = list(crossref(client, field, today - timedelta(days=span), today, broad=True))
+        if robotics:
+            query = "sumo robot" if field == "sumobot" else field
+            items = [i for i in items if i and matches(query, i["title"])]
         with engine.begin() as db:
-            for item in items:
-                if not item:
-                    continue
-                if robotics and not matches(
-                    "sumo robot" if field == "sumobot" else field, item["title"]
-                ):
-                    continue
-                if not db.scalar(select(papers.c.doi).where(papers.c.doi == item["doi"])):
-                    save(db, papers, **item)
-                save(db, feeds, source="Crossref", doi=item["doi"])
+            store_papers(db, "Crossref", items, update=False)
         counts[field] = len(items)
         log.info("%s: %d", field, len(items))
     return counts
 
 
-def robots(client, today):
-    return expand(client, today, robotics=True)
+def robots(client, today, engine):
+    return expand(client, today, engine, robotics=True)
 
 
-def discover(client, now, force=False):
+def discover(client, now, engine, force=False):
     ok = True
     for name, job in (("global", trends), ("robots", robots), ("fields", expand)):
         with engine.connect() as db:
@@ -155,7 +149,7 @@ def discover(client, now, force=False):
         ):
             continue
         try:
-            data = job(client, now.date())
+            data = job(client, now.date()) if job is trends else job(client, now.date(), engine)
             with engine.begin() as db:
                 save(db, snapshots, name=name, stamp=now.isoformat(), payload=data)
             log.info("%s updated", name)
