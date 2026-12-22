@@ -17,6 +17,7 @@ import {
 import Navigation from './Navigation'
 import SourcePanel from './SourcePanel'
 import ResearchSkills from './ResearchSkills'
+import { developer } from './site'
 import Artwork from './Artwork'
 
 import type { Props } from './publications'
@@ -326,7 +327,16 @@ export default function Catalog({ data, q, source, page, sort, view, en, online 
           </div>
         )}
         <footer>
-          <strong>EROBO</strong> E-Research of Budi Utomo
+          <span>
+            <strong>EROBO</strong> · E-Research of Budi Utomo
+          </span>
+          <span>
+            {t('Dikembangkan oleh', 'Developed by')}{' '}
+            <a href="mailto:evellykhnz@gmail.com">{developer.name}</a> ·{' '}
+            <a href={developer.url} target="_blank" rel="noopener noreferrer">
+              {t('Portofolio', 'Portfolio')} ↗
+            </a>
+          </span>
         </footer>
       </main>
       <LibraryDialog state={state} en={en} />
