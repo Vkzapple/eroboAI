@@ -15,6 +15,10 @@ Next.js serves the bundled catalog until a public snapshot URL is configured. Th
 4. Store shell-quoted assignments for `EROBO_PUBLISHABLE_KEY`, `EROBO_WRITER_EMAIL`, `EROBO_WRITER_PASSWORD` and `EROBO_CATALOG_URL` in the worker's private `~/erobo/.env` (mode 600). The URL is `https://<project>.supabase.co/storage/v1/object/public/erobo/catalog.json`. Run `sh refresh.sh --export-only` to publish and verify the public JSON before setting only `EROBO_CATALOG_URL` in Vercel and redeploying.
 5. Verify `/papers` after the five-minute application cache expires. An empty items array is authoritative. Connection failures fall back to the bundled data.
 
+### Optional systemd timer
+
+For hosts managed by an administrator, the example service and timer in `deploy/` can replace cron. Use only one scheduler. The units expect a dedicated `erobo` user, code under `/opt/erobo`, a virtual environment at `/opt/erobo/.venv`, and a root-owned `/etc/erobo.env` with the four publication settings. The service stores SQLite in `/var/lib/erobo`. Enable the timer only after testing the service manually.
+
 ## Docker Compose alternative
 
 The Compose stack runs Next.js, FastAPI, one scheduled worker, and PostgreSQL 17. For a Proxmox installation, run Docker Engine and Compose v2 in a dedicated Linux VM. Keep management interfaces on a private network.

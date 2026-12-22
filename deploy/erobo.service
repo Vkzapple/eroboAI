@@ -1,0 +1,25 @@
+[Unit]
+Description=EROBO catalog refresh
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=6h
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+User=erobo
+WorkingDirectory=/opt/erobo
+StateDirectory=erobo
+EnvironmentFile=/etc/erobo.env
+Environment=DATABASE_URL=sqlite:////var/lib/erobo/catalog.db
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/erobo/.venv/bin/python -m backend.worker --once
+ExecStart=/opt/erobo/.venv/bin/python -m backend.publish
+Restart=on-failure
+RestartSec=1h
+TimeoutStartSec=45min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+MemoryMax=768M
