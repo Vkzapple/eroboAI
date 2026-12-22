@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.deps/
+.venv/
+__pycache__/
+.env
+*.db*
+*.tsbuildinfo
+.erobo-local.lock
+.env.*
+!.env.example
+*.dump
+*.log
+*.py[cod]
+.ruff_cache/
+next-env.d.ts
