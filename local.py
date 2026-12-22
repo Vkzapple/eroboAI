@@ -49,6 +49,7 @@ def main() -> None:
         os.environ["PYTHONPATH"] = str(Path(".deps").resolve())
     python = [sys.executable, "-m"]
     subprocess.run(python + ["backend.catalog"], check=True)
+    shutil.copytree("public", ".next/standalone/public", dirs_exist_ok=True)
     shutil.copytree(".next/static", ".next/standalone/.next/static", dirs_exist_ok=True)
     children = []
     try:

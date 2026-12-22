@@ -43,6 +43,7 @@ if __name__ == "__main__":
     server.payload = b'{"items":[]}'
     Thread(target=server.serve_forever, daemon=True).start()
     try:
+        shutil.copytree("public", ".next/standalone/public", dirs_exist_ok=True)
         shutil.copytree(".next/static", ".next/standalone/.next/static", dirs_exist_ok=True)
 
         def web(extra):

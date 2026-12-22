@@ -13,12 +13,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package*.json ./
 RUN npm ci --no-audit --no-fund
 COPY app ./app
+COPY public ./public
 COPY tsconfig.json next.config.mjs postcss.config.mjs ./
 RUN npm run build
 
 FROM node:22-bookworm-slim AS web
 WORKDIR /srv
 COPY --from=build --chown=node:node /srv/.next/standalone ./
+COPY --from=build --chown=node:node /srv/public ./public
 COPY --from=build --chown=node:node /srv/.next/static ./.next/static
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 USER node

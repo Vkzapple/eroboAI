@@ -13,3 +13,5 @@
 !app/icon.svg
 !app/*.ts
 !app/*.json
+!public/
+!public/*

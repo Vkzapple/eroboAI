@@ -1,4 +1,15 @@
 export const fields = [
+  ['Kecerdasan buatan', 'Artificial intelligence'],
+  ['Sains', 'Science'],
+  ['Model bahasa besar', 'Large language models'],
+  ['Fisika', 'Physics'],
+  ['Biologi', 'Biology'],
+  ['Kimia', 'Chemistry'],
+  ['Statistika', 'Statistics'],
+  ['AI generatif', 'Generative AI'],
+  ['Agen AI', 'AI agents'],
+  ['Aljabar linear', 'Linear algebra'],
+  ['Persamaan diferensial', 'Differential equations'],
   ['Robotika', 'Robotics'],
   ['Rover', 'Rover'],
   ['Robot sepak bola', 'Robot soccer'],
@@ -24,9 +35,19 @@ export const fields = [
 ]
 
 const bySubject = (names: string[]) => fields.filter(([, name]) => names.includes(name))
-export const suggestedFields = bySubject(['Robotics', 'Machine learning', 'Climate', 'Psychology'])
+export const suggestedFields = bySubject([
+  'Robotics',
+  'Artificial intelligence',
+  'Science',
+  'Mathematics',
+])
 export const featuredFields = bySubject([
-  'Drone',
+  'Physics',
+  'Chemistry',
+  'Biology',
+  'Statistics',
+  'Generative AI',
+  'Large language models',
   'Computer vision',
   'Renewable energy',
   'Water quality',

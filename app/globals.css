@@ -758,16 +758,25 @@ textarea {
   padding: 44px 4.4%;
   isolation: isolate;
 }
+.hero video,
 .hero:before {
-  content: '';
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(#d3ecff60 1px, transparent 1px), radial-gradient(#d3ecff38 1px, transparent 1px);
-  background-size:
-    83px 75px,
-    61px 55px;
-  mask-image: linear-gradient(90deg, transparent 20%, black 70%);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -2;
+}
+.hero:before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(95deg, #071b33f5, #081f3bc9 50%, #0b213340);
+}
+@media (max-width: 760px) {
+  .hero:before {
+    background: #061831b8;
+  }
 }
 .hero .eyebrow,
 em {

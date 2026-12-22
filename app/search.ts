@@ -33,10 +33,14 @@ async function loadCatalog(): Promise<Catalog> {
       if (response.ok) {
         const data = await response.json()
         if (Array.isArray(data?.items) && data.items.every(isPaper)) {
+          const items = (data.items as Paper[]).filter(
+            (p) => Number(p.published.slice(0, 4)) >= 2021,
+          )
           const catalog: Catalog = {
             ...initial,
             ...data,
-            size: data.items.length,
+            items,
+            size: items.length,
             sources: data.sources ?? [],
             trends: data.trends ?? null,
             groups: data.groups ?? initial.groups,
@@ -62,7 +66,7 @@ async function loadCatalog(): Promise<Catalog> {
 async function crossref(term: string) {
   const params = new URLSearchParams({
     'query.title': term,
-    filter: 'type:journal-article,type:proceedings-article',
+    filter: 'from-pub-date:2021-01-01,type:journal-article,type:proceedings-article',
     rows: '20',
   })
   const response = await fetch('https://api.crossref.org/works?' + params, {
@@ -73,7 +77,7 @@ async function crossref(term: string) {
   const works: Work[] = (await response.json()).message.items
   return works.flatMap((work): Paper[] => {
     const parts = work.published?.['date-parts']?.[0]
-    if (!work.DOI || !parts?.length || !work.title?.[0]) return []
+    if (!work.DOI || !parts?.length || !(parts[0] >= 2021) || !work.title?.[0]) return []
     return [
       {
         doi: work.DOI.toLowerCase(),
@@ -115,6 +119,21 @@ function buildIndex(data: Catalog) {
       return categories.get(robot)!
     }
     if (!term) return data.items
+    const subjects: Record<string, RegExp> = {
+      science: /science|physics|biology|chemistry|astrophysics|neuroscience/i,
+      mathematics: /mathematics|mathematical|algebra|differential equations|statistics/i,
+      'artificial intelligence':
+        /artificial intelligence|language models?|generative ai|ai agents?|multimodal learning|machine learning/i,
+    }
+    const subject = term === 'ai' ? 'artificial intelligence' : term
+    if (Object.hasOwn(subjects, subject)) {
+      if (!categories.has(subject))
+        categories.set(
+          subject,
+          data.items.filter((p) => subjects[subject].test(p.title)),
+        )
+      return categories.get(subject)!
+    }
     if (/^sports?$/.test(term)) return data.items.filter((p) => /\bsports?\b/i.test(p.title))
     let ids: number[] | undefined
     for (let i = 0; i + 2 < term.length; i++) {
