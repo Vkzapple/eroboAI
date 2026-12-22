@@ -1255,33 +1255,10 @@ nav,
 .collection,
 .actions,
 .feed,
-.skills summary,
 select,
 .topics,
 .toolbar button {
   font-family: 'IBM Plex Sans', Arial, sans-serif;
-}
-.skills {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px 22px;
-  margin: 16px 0 0;
-}
-.skills h2 {
-  font-size: 15px;
-  font-weight: 700;
-}
-.skills details {
-  margin: 0;
-  font-size: 14px;
-  max-width: 320px;
-}
-.skills summary {
-  margin: 0;
-}
-.skills p {
-  padding: 6px 0;
 }
 @media (prefers-reduced-motion: no-preference) {
   .art .orbits {

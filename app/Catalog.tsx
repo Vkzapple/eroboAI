@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import Navigation from './Navigation'
 import SourcePanel from './SourcePanel'
-import ResearchSkills from './ResearchSkills'
 import { developer } from './site'
 import Artwork from './Artwork'
 
@@ -48,7 +47,6 @@ export default function Catalog({ data, q, source, page, sort, view, en, online 
     <>
       <Navigation {...{ home, explore, library, en }} count={saved.length} />
       <main className="wrap">
-        {home && <ResearchSkills en={en} />}
         {blocked && (
           <p role="alert">
             {t(
