@@ -76,7 +76,13 @@ svg:not(.art) {
   width: min(1190px, 92%);
   margin: auto;
 }
+html {
+  scroll-padding-top: 80px;
+}
 header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   background: white;
   border-bottom: 1px solid var(--line);
 }
@@ -1008,6 +1014,9 @@ summary {
   }
 }
 @media (max-width: 700px) {
+  html {
+    scroll-padding-top: 112px;
+  }
   .bar {
     height: auto;
     flex-wrap: wrap;
