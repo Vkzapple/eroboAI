@@ -15,7 +15,9 @@ from .sources import SOURCES
 log = logging.getLogger("erobo")
 TOPICS = [
     t.strip()
-    for t in os.getenv("TOPICS", "machine learning,renewable energy,water quality").split(",")
+    for t in os.getenv(
+        "TOPICS", "machine learning,renewable energy,water quality,metallurgy,geology,linguistics"
+    ).split(",")
     if t.strip()
 ]
 

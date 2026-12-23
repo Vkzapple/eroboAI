@@ -1,15 +1,17 @@
-"""Daily discovery jobs. Keep the last successful snapshot on remote errors."""
+"""Scheduled discovery jobs. Keep the last successful snapshot on remote errors."""
 
 import logging
 import time
 from collections import Counter
 from datetime import date, datetime, timedelta
 
+import httpx
 from sqlalchemy import select
 
 from .database import save, snapshots, store_papers
 from .robotics import GROUPS, matches
 from .sources import crossref, fetch
+from .subjects import SUBJECTS
 
 STEM = [
     "artificial intelligence",
@@ -31,6 +33,7 @@ STEM = [
 ]
 FIELDS = [
     *STEM,
+    *SUBJECTS.values(),
     "robotics",
     "robot soccer",
     "Mars rover",
@@ -131,18 +134,34 @@ def trends(client, today):
 
 
 def expand(client, today, engine, robotics=False):
-    counts = {}
     queries = (
         [g["query"] for g in GROUPS if g["query"] not in FIELDS] + ["sumobot"]
         if robotics
         else FIELDS
     )
+    return collect_fields(client, today, engine, queries, robotics)
+
+
+def collect_fields(client, today, engine, queries, robotics=False):
+    counts = {}
     for field in queries:
         time.sleep(1)
         start = today - timedelta(days=1095)
         if field in ("sumobot", "sumo robot", "micromouse"):
             start = date(2021, 1, 1)
-        items = list(crossref(client, field, start, today, broad=True))
+        try:
+            items = list(crossref(client, field, start, today, broad=True))
+        except httpx.HTTPError as exc:
+            if not isinstance(exc, httpx.HTTPStatusError) or exc.response.status_code not in (
+                400,
+                404,
+                422,
+            ):
+                raise
+            log.warning(
+                "Skipping rejected Crossref query %s: HTTP %d", field, exc.response.status_code
+            )
+            continue
         if robotics:
             query = "sumo robot" if field == "sumobot" else field
             items = [i for i in items if i and matches(query, i["title"])]
@@ -150,6 +169,8 @@ def expand(client, today, engine, robotics=False):
             store_papers(db, "Crossref", items, update=False)
         counts[field] = len(items)
         log.info("%s: %d", field, len(items))
+    if not counts and queries:
+        raise ValueError("No Crossref queries completed")
     return counts
 
 

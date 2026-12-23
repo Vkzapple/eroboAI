@@ -11,7 +11,7 @@ x-python: &python
   tmpfs: [/tmp]
   environment:
     DATABASE_URL: postgresql+psycopg://erobo:${APP_PASSWORD:?Set APP_PASSWORD}@db:5432/erobo
-    TOPICS: ${TOPICS:-machine learning,renewable energy,water quality}
+    TOPICS: ${TOPICS:-machine learning,renewable energy,water quality,metallurgy,geology,linguistics}
     CONTACT_EMAIL: ${CONTACT_EMAIL:-}
   depends_on:
     db: {condition: service_healthy}

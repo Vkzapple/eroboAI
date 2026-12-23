@@ -63,6 +63,8 @@ The development frontend uses [localhost on port 3000](http://127.0.0.1:3000). R
 
 The worker checks for the next update every six hours starting at midnight in Jakarta. A late start runs outstanding jobs for the current day. The worker retries failed sources after an hour and keeps earlier successful data.
 
+The default six-hour feed covers machine learning, renewable energy, water quality, metallurgy, geology and linguistics. Set `TOPICS` to override this list. [Additional subjects](backend/subjects.py) pair Indonesian search terms with English Crossref queries across engineering, natural sciences, humanities and public policy. For example, searching for *metalurgi* or *metallurgy* returns the same collection, including extractive and powder metallurgy.
+
 The [source adapters](backend/sources.py) collect metadata from Crossref, Europe PMC, OpenAlex, DOAJ, and PubMed. Each regular query samples up to 20 results per topic and source over seven days. DOAJ uses indexing dates for this window. A separate Crossref pass includes journal articles and conference proceedings from the last three years, with additional STEM queries and a hard floor of January 2021 for all subjects. Results are a sample of the literature. A DOI appears once in the catalog and may count toward multiple sources.
 
 ### Research Ideas methodology

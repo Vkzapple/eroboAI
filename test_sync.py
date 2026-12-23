@@ -11,6 +11,46 @@ from backend.export import snapshot
 
 
 class SyncTest(unittest.TestCase):
+    def test_indonesian_subjects_have_scheduled_queries(self):
+        from backend.discovery import FIELDS
+        from backend.subjects import SUBJECTS
+
+        aliases = snapshot(self.db)["aliases"]
+        self.assertEqual(aliases["metalurgi"], ("metallurgy",))
+        for term, query in SUBJECTS.items():
+            self.assertEqual(aliases[term], (query,))
+            self.assertEqual(FIELDS.count(query), 1)
+
+    @patch("backend.discovery.time.sleep")
+    def test_rejected_subject_does_not_block_other_fields(self, _sleep):
+        from backend.discovery import collect_fields
+
+        def respond(request):
+            if request.url.params["query.title"] == "invalid":
+                return httpx.Response(400)
+            return httpx.Response(
+                200,
+                json={
+                    "message": {
+                        "items": [
+                            {
+                                "DOI": "10.1234/example",
+                                "title": ["Powder metallurgy"],
+                                "published": {"date-parts": [[2026, 1, 1]]},
+                            }
+                        ]
+                    }
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+            with self.assertLogs("erobo", level="WARNING"):
+                counts = collect_fields(
+                    client, datetime(2026, 3, 4).date(), self.db, ["invalid", "metallurgy"]
+                )
+        self.assertEqual(counts, {"metallurgy": 1})
+        self.assertEqual(snapshot(self.db)["total"], 1)
+
     def test_publication_floor(self):
         from backend.sources import normalize
 

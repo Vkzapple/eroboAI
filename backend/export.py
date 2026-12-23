@@ -6,8 +6,16 @@ from sqlalchemy import select
 
 from .database import connect, feeds, papers, runs, snapshots
 from .robotics import GROUPS, NAMES, PATTERNS
+from .subjects import SUBJECTS
 
 ALIASES = {
+    **{term: (query,) for term, query in SUBJECTS.items()},
+    "ilmu material": ("materials science",),
+    "metalurgi ekstraktif": ("extractive metallurgy",),
+    "teknik metalurgi": ("metallurgy",),
+    "metalurgi fisik": ("physical metallurgy",),
+    "logam": ("metal",),
+    "baja": ("steel",),
     "energi terbarukan": ("renewable energy",),
     "kualitas air": ("water quality",),
     "pertanian": ("agriculture",),
