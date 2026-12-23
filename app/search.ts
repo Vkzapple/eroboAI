@@ -1,4 +1,5 @@
 import initial from './catalog-data.json'
+import { fields } from './fields'
 import { isPaper, type Paper, type Results } from './publications'
 
 type Catalog = Results & {
@@ -14,6 +15,7 @@ type Work = {
   'container-title'?: string[]
 }
 
+const fieldTerms = new Map(fields.map(([id, en]) => [id.toLowerCase(), en.toLowerCase()]))
 let cached: { url: string; expires: number; data: Catalog } | undefined
 async function loadCatalog(): Promise<Catalog> {
   const endpoint =
@@ -120,6 +122,9 @@ function buildIndex(data: Catalog) {
     }
     if (!term) return data.items
     const subjects: Record<string, RegExp> = {
+      metallurgy: /metallurg|metalurgi/i,
+      'metal alloys': /\bmetal(?:lic)? alloys?\b|\balloys? of metals?\b/i,
+      'heat treatment': /\bheat[- ]treatment/i,
       science: /science|physics|biology|chemistry|astrophysics|neuroscience/i,
       mathematics: /mathematics|mathematical|algebra|differential equations|statistics/i,
       'artificial intelligence':
@@ -153,7 +158,7 @@ export async function search(params: URLSearchParams): Promise<Results> {
   const sort = params.get('sort')
   const offset = (Number(params.get('page')) - 1) * 12
   const robot = Object.hasOwn(data.names, q) ? data.names[q] : null
-  const term = Object.hasOwn(data.aliases, q) ? data.aliases[q][0] : q
+  const term = Object.hasOwn(data.aliases, q) ? data.aliases[q][0] : (fieldTerms.get(q) ?? q)
   const pattern = robot ? new RegExp(data.patterns[robot], 'i') : null
   let error = false
   let items: Paper[]

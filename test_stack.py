@@ -71,6 +71,14 @@ if __name__ == "__main__":
         assert result["total"] and result["items"][0]["doi"] in read(base)
         assert "https://doi.org/" in read(base + "/?source=Europe+PMC&q=water")
         assert not json.loads(read(base + "/papers?q=zzzzzzzzzzzz"))["items"]
+        for local, english in (
+            ("metalurgi", "metallurgy"),
+            ("korosi", "corrosion"),
+            ("geologi", "geology"),
+        ):
+            translated = json.loads(read(base + "/papers?q=" + local))
+            original = json.loads(read(base + "/papers?q=" + english))
+            assert translated["total"] > 0 and translated["items"] == original["items"]
         if "--ui" in sys.argv:
             subprocess.run(["node", "test-ui.mjs"], check=True, env=dict(os.environ, TEST_URL=base))
         print("OK", result["total"])
